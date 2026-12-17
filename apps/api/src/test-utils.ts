@@ -8,6 +8,11 @@ export function applyCoreMigrations(sqlite: DatabaseSync): void {
   sqlite.exec(readFileSync(resolve(dir, "0002_rate_limits.sql"), "utf8"));
 }
 
+export function applyAttendanceMigrations(sqlite: DatabaseSync): void {
+  const dir = resolve(process.cwd(), "../../packages/db/migrations/attendance");
+  sqlite.exec(readFileSync(resolve(dir, "0001_initial_attendance.sql"), "utf8"));
+}
+
 export function createSqliteD1(sqlite: DatabaseSync): D1Database {
   const makeStatement = (sql: string, params: unknown[] = []) => {
     const isRead = /^\s*(SELECT|PRAGMA|WITH)\b/i.test(sql);

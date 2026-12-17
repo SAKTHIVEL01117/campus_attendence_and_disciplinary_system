@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../../features/attendance/presentation/barcode_test_screen.dart';
+import '../../features/attendance/presentation/scanner_screen.dart';
 import '../../features/cards/presentation/temp_pass_card.dart';
 import '../../features/gate/presentation/gate_result_card.dart';
 import '../../features/issues/presentation/raise_issue_screen.dart';
@@ -60,6 +61,11 @@ GoRouter buildAppRouter(String? role) {
       GoRoute(
         path: '/staff/issues/new',
         builder: (_, __) => const RaiseIssueScreen(),
+      ),
+      GoRoute(
+        path: '/staff/sessions/:id',
+        builder: (_, state) =>
+            ScannerScreen(sessionId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/gate',

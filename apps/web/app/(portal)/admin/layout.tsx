@@ -10,7 +10,9 @@ const NAV_ITEMS = [
   { label: "Students", href: "/admin/students" },
   { label: "Staff", href: "/admin/staff" },
   { label: "Cards", href: "/admin/cards" },
+  { label: "Timetable", href: "/admin/timetable" },
   { label: "Issue desk", href: "/admin/issues" },
+  { label: "Reports", href: "/admin/reports" },
 ];
 
 export default function AdminLayout({

@@ -239,6 +239,82 @@
       "get": {
         "summary": "Export audit log CSV"
       }
+    },
+    "/timetable": {
+      "get": {
+        "summary": "List timetable slots"
+      },
+      "post": {
+        "summary": "Create timetable slot"
+      }
+    },
+    "/timetable/{id}": {
+      "delete": {
+        "summary": "Delete timetable slot"
+      }
+    },
+    "/sessions/today": {
+      "get": {
+        "summary": "Today's teaching sessions"
+      }
+    },
+    "/sessions/history": {
+      "get": {
+        "summary": "Past teaching sessions"
+      }
+    },
+    "/sessions": {
+      "post": {
+        "summary": "Open class session"
+      }
+    },
+    "/sessions/{id}/roster": {
+      "get": {
+        "summary": "Download session roster"
+      }
+    },
+    "/sessions/{id}/scans": {
+      "post": {
+        "summary": "Record attendance scans"
+      }
+    },
+    "/sessions/{id}/submit": {
+      "post": {
+        "summary": "Submit attendance session"
+      }
+    },
+    "/attendance/corrections": {
+      "get": {
+        "summary": "List corrections"
+      },
+      "post": {
+        "summary": "Request correction"
+      }
+    },
+    "/attendance/corrections/{id}": {
+      "patch": {
+        "summary": "Approve or reject correction"
+      }
+    },
+    "/attendance/me": {
+      "get": {
+        "summary": "Student attendance summary"
+      }
+    },
+    "/attendance/department": {
+      "get": {
+        "summary": "Department attendance summary"
+      }
+    },
+    "/reports/attendance": {
+      "get": {
+        "summary": "Attendance summary report (JSON/CSV)"
+      }
+    },
+    "/reports/discipline": {
+      "get": {
+        "summary": "Discipline summary report"
+      }
     }
   }
 }

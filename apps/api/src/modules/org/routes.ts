@@ -19,7 +19,7 @@ import {
   UpdateRulesInputSchema,
   uuidv7,
 } from "@campus/shared";
-import { AppError, ok } from "../../lib/errors";
+import { AppError, ok, parseJsonBody } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import { requirePermission } from "../../middleware/permissions";
 import type { AppEnv } from "../../types";
@@ -43,7 +43,7 @@ orgRoutes.post(
   "/org/campuses",
   requirePermission("manage_campuses_departments"),
   async (c) => {
-    const parsed = CreateCampusInputSchema.safeParse(await c.req.json());
+    const parsed = CreateCampusInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid campus.");
     }
@@ -82,7 +82,7 @@ orgRoutes.post(
   "/org/departments",
   requirePermission("manage_campuses_departments"),
   async (c) => {
-    const parsed = CreateDepartmentInputSchema.safeParse(await c.req.json());
+    const parsed = CreateDepartmentInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid department.");
     }
@@ -134,7 +134,7 @@ orgRoutes.post(
   "/org/sections",
   requirePermission("manage_timetable"),
   async (c) => {
-    const parsed = CreateSectionInputSchema.safeParse(await c.req.json());
+    const parsed = CreateSectionInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid section.");
     }
@@ -198,7 +198,7 @@ orgRoutes.post(
   "/org/subjects",
   requirePermission("manage_timetable"),
   async (c) => {
-    const parsed = CreateSubjectInputSchema.safeParse(await c.req.json());
+    const parsed = CreateSubjectInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid subject.");
     }
@@ -245,7 +245,7 @@ orgRoutes.patch(
   "/org/rules",
   requirePermission("change_rules"),
   async (c) => {
-    const parsed = UpdateRulesInputSchema.safeParse(await c.req.json());
+    const parsed = UpdateRulesInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid rules.");
     }
@@ -285,7 +285,7 @@ orgRoutes.post(
   "/org/categories",
   requirePermission("change_rules"),
   async (c) => {
-    const parsed = CreateIssueCategoryInputSchema.safeParse(await c.req.json());
+    const parsed = CreateIssueCategoryInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid category.");
     }

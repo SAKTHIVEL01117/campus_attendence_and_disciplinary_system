@@ -194,3 +194,51 @@ export const ReleaseCardInputSchema = z.object({
 export const VerifyPassInputSchema = z.object({
   token: z.string().min(10),
 });
+
+export const CreateTimetableSlotInputSchema = z.object({
+  sectionId: z.string().min(1),
+  subjectId: z.string().min(1),
+  staffUserId: z.string().min(1),
+  weekday: z.coerce.number().int().min(1).max(7),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  validFrom: z.string().min(10),
+  validTo: z.string().min(10).nullable().optional(),
+});
+
+export const OpenSessionInputSchema = z.object({
+  slotId: z.string().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+export const ScanItemInputSchema = z.object({
+  clientScanId: z.string().min(1),
+  barcode: z.string().trim().min(1).optional(),
+  passToken: z.string().trim().min(10).optional(),
+  studentId: z.string().min(1).optional(),
+  method: z.enum(["barcode", "temp_pass", "manual"]),
+  status: z.enum(["present", "late", "absent", "on_duty"]).optional(),
+  scannedAt: z.string().min(10).optional(),
+  deviceId: z.string().max(128).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const RecordScansInputSchema = z.object({
+  scans: z.array(ScanItemInputSchema).min(1).max(200),
+});
+
+export const SubmitSessionInputSchema = z.object({
+  headcount: z.coerce.number().int().min(0).max(500),
+});
+
+export const CreateCorrectionInputSchema = z.object({
+  sessionId: z.string().min(1),
+  studentId: z.string().min(1),
+  requestedStatus: z.enum(["present", "late", "absent", "on_duty"]),
+  reason: z.string().trim().min(10, "Reason must be at least 10 characters").max(500),
+});
+
+export const DecideCorrectionInputSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  reason: z.string().trim().min(10, "Reason must be at least 10 characters").max(500),
+});

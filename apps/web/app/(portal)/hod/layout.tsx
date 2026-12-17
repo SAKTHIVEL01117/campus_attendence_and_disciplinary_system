@@ -8,6 +8,8 @@ import { formatKolkataDateTime } from "@/lib/utils";
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/hod" },
   { label: "Held cards", href: "/hod/cards" },
+  { label: "Attendance", href: "/hod/attendance" },
+  { label: "Reports", href: "/hod/reports" },
 ];
 
 export default function HodLayout({ children }: { children: React.ReactNode }) {

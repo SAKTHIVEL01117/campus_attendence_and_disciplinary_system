@@ -17,7 +17,7 @@ import {
   uuidv7,
 } from "@campus/shared";
 import { hashPassword } from "../../lib/crypto";
-import { AppError, decodeCursor, encodeCursor, ok, okList } from "../../lib/errors";
+import { AppError, decodeCursor, encodeCursor, ok, okList, parseJsonBody } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import { requirePermission } from "../../middleware/permissions";
 import type { AppEnv } from "../../types";
@@ -174,7 +174,7 @@ studentsRoutes.post(
   "/students",
   requirePermission("manage_students_cards"),
   async (c) => {
-    const parsed = CreateStudentInputSchema.safeParse(await c.req.json());
+    const parsed = CreateStudentInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid student.");
     }
@@ -277,7 +277,7 @@ studentsRoutes.post(
   "/students/import",
   requirePermission("manage_students_cards"),
   async (c) => {
-    const parsed = ImportStudentsInputSchema.safeParse(await c.req.json());
+    const parsed = ImportStudentsInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", "CSV content is required.");
     }

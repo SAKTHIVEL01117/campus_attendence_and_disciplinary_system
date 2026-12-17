@@ -9,7 +9,7 @@ import {
 } from "@campus/db";
 import { VerifyPassInputSchema } from "@campus/shared";
 import { signHmacToken, verifyHmacToken } from "../../lib/crypto";
-import { AppError, ok } from "../../lib/errors";
+import { AppError, ok, parseJsonBody } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import type { AppEnv } from "../../types";
 
@@ -88,7 +88,7 @@ passesRoutes.post("/passes/verify", async (c) => {
     throw new AppError(500, "CONFIG_ERROR", "Pass signing key is not configured.");
   }
 
-  const parsed = VerifyPassInputSchema.safeParse(await c.req.json());
+  const parsed = VerifyPassInputSchema.safeParse(await parseJsonBody(c));
   if (!parsed.success) {
     throw new AppError(422, "VALIDATION_ERROR", "Pass token is required.");
   }

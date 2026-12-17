@@ -1,7 +1,11 @@
-import { and, asc, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import {
+  attendance,
+  attendanceSummary,
   auditLog,
   cardCustody,
+  classSessions,
+  createAttendanceDb,
   createCoreDb,
   departments,
   idCards,
@@ -11,7 +15,7 @@ import {
   students,
   userRoles,
 } from "@campus/db";
-import { nowUtcIso, uuidv7 } from "@campus/shared";
+import { isAttendedStatus, nowUtcIso, uuidv7 } from "@campus/shared";
 
 export interface JobsEnv {
   DB: D1Database;
@@ -19,10 +23,22 @@ export interface JobsEnv {
   FILES: R2Bucket;
 }
 
+export function getAttendanceD1(
+  env: JobsEnv,
+  academicYear = "2026-27"
+): D1Database {
+  const map: Record<string, D1Database | undefined> = {
+    "2026-27": env.ATT_2026,
+  };
+  return map[academicYear] ?? env.ATT_2026;
+}
+
 export interface QueueEventPayload {
   id: string;
   type: string;
   issueId?: string;
+  sessionId?: string;
+  academicYear?: string;
   studentUserId?: string | null;
   raisedBy?: string;
   departmentId?: string;
@@ -72,6 +88,15 @@ export async function processQueueEvent(
 
   if ((insertRes.meta?.changes ?? 0) === 0) {
     return { processed: false };
+  }
+
+  if (payload.type === "attendance.submitted" && payload.sessionId) {
+    await recalculateSummaryForSession(
+      env,
+      payload.sessionId,
+      payload.academicYear ?? "2026-27"
+    );
+    return { processed: true };
   }
 
   const targetSet = new Set<string>(
@@ -197,6 +222,127 @@ export async function exportNightlyAuditLog(env: JobsEnv, sinceIso?: string) {
   return { key, count: rows.length };
 }
 
+export async function recalculateSummaryForSession(
+  env: JobsEnv,
+  sessionId: string,
+  academicYear: string
+): Promise<{ updated: number }> {
+  const attDb = createAttendanceDb(getAttendanceD1(env, academicYear));
+  const coreDb = createCoreDb(env.DB);
+
+  const [session] = await attDb
+    .select({ subjectId: classSessions.subjectId })
+    .from(classSessions)
+    .where(eq(classSessions.id, sessionId))
+    .limit(1);
+  if (!session) return { updated: 0 };
+
+  const sessionStudents = await attDb
+    .select({ studentId: attendance.studentId })
+    .from(attendance)
+    .where(eq(attendance.sessionId, sessionId));
+  const studentIds = sessionStudents.map((s) => s.studentId);
+  if (studentIds.length === 0) return { updated: 0 };
+
+  const rawRows = await attDb
+    .select({
+      studentId: attendance.studentId,
+      status: attendance.status,
+    })
+    .from(attendance)
+    .innerJoin(classSessions, eq(attendance.sessionId, classSessions.id))
+    .where(
+      and(
+        eq(classSessions.subjectId, session.subjectId),
+        eq(classSessions.status, "submitted"),
+        inArray(attendance.studentId, studentIds)
+      )
+    );
+
+  const counts = new Map<string, { held: number; attended: number }>();
+  for (const r of rawRows) {
+    const entry = counts.get(r.studentId) ?? { held: 0, attended: 0 };
+    entry.held += 1;
+    if (isAttendedStatus(r.status)) entry.attended += 1;
+    counts.set(r.studentId, entry);
+  }
+
+  for (const [studentId, c] of counts.entries()) {
+    await coreDb
+      .insert(attendanceSummary)
+      .values({
+        studentId,
+        subjectId: session.subjectId,
+        academicYear,
+        held: c.held,
+        attended: c.attended,
+      })
+      .onConflictDoUpdate({
+        target: [
+          attendanceSummary.studentId,
+          attendanceSummary.subjectId,
+          attendanceSummary.academicYear,
+        ],
+        set: { held: c.held, attended: c.attended },
+      });
+  }
+
+  return { updated: counts.size };
+}
+
+export async function repairAttendanceSummary(
+  env: JobsEnv,
+  academicYear = "2026-27"
+): Promise<{ repaired: number }> {
+  const attDb = createAttendanceDb(getAttendanceD1(env, academicYear));
+  const coreDb = createCoreDb(env.DB);
+
+  const rawRows = await attDb
+    .select({
+      studentId: attendance.studentId,
+      subjectId: classSessions.subjectId,
+      status: attendance.status,
+    })
+    .from(attendance)
+    .innerJoin(classSessions, eq(attendance.sessionId, classSessions.id))
+    .where(eq(classSessions.status, "submitted"));
+
+  const counts = new Map<string, { studentId: string; subjectId: string; held: number; attended: number }>();
+  for (const r of rawRows) {
+    const key = `${r.studentId}:${r.subjectId}`;
+    const entry = counts.get(key) ?? {
+      studentId: r.studentId,
+      subjectId: r.subjectId,
+      held: 0,
+      attended: 0,
+    };
+    entry.held += 1;
+    if (isAttendedStatus(r.status)) entry.attended += 1;
+    counts.set(key, entry);
+  }
+
+  for (const entry of counts.values()) {
+    await coreDb
+      .insert(attendanceSummary)
+      .values({
+        studentId: entry.studentId,
+        subjectId: entry.subjectId,
+        academicYear,
+        held: entry.held,
+        attended: entry.attended,
+      })
+      .onConflictDoUpdate({
+        target: [
+          attendanceSummary.studentId,
+          attendanceSummary.subjectId,
+          attendanceSummary.academicYear,
+        ],
+        set: { held: entry.held, attended: entry.attended },
+      });
+  }
+  return { repaired: counts.size };
+}
+
 const jobsWorker: ExportedHandler<JobsEnv> = {
   async queue(batch, env): Promise<void> {
     for (const msg of batch.messages) {
@@ -207,6 +353,7 @@ const jobsWorker: ExportedHandler<JobsEnv> = {
   async scheduled(_controller, env, _ctx): Promise<void> {
     await exportNightlyAuditLog(env);
     await checkOverdueCardHolds(env);
+    await repairAttendanceSummary(env);
   },
 };
 

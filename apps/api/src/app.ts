@@ -12,6 +12,9 @@ import { issuesRoutes } from "./modules/issues/routes";
 import { evidenceRoutes } from "./modules/evidence/routes";
 import { passesRoutes } from "./modules/passes/routes";
 import { notificationsRoutes } from "./modules/notifications/routes";
+import { timetableRoutes } from "./modules/timetable/routes";
+import { attendanceRoutes } from "./modules/attendance/routes";
+import { reportsRoutes } from "./modules/reports/routes";
 import type { AppEnv } from "./types";
 
 export const app = new Hono<AppEnv>();
@@ -90,3 +93,6 @@ app.route("/api/v1", issuesRoutes);
 app.route("/api/v1", evidenceRoutes);
 app.route("/api/v1", passesRoutes);
 app.route("/api/v1", notificationsRoutes);
+app.route("/api/v1", timetableRoutes);
+app.route("/api/v1", attendanceRoutes);
+app.route("/api/v1", reportsRoutes);

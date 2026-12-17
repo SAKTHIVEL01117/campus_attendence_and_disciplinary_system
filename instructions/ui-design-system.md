@@ -550,14 +550,14 @@ Paths are relative to `apps/web/` unless stated. Base column names the shadcn/ui
 | SeverityBadge | `apps/web/components/issues/SeverityBadge.tsx` | Badge | Built (2026-12-17) | critical is solid `bg-danger text-primary-foreground` |
 | DataTable | `apps/web/components/ui/DataTable.tsx` | Table + TanStack | Built (2026-12-17) | `bg-surface-secondary` header, `border-b border-border` rows, stacked mobile cards, cursor pagination |
 | CursorPagination | `apps/web/components/ui/CursorPagination.tsx` | Button | Built (2026-12-17) | Previous / Next secondary buttons, no page numbers |
-| AttendanceBar | `components/attendance/AttendanceBar.tsx` | custom | Planned | `h-1 rounded-full bg-border`; fill by configured thresholds |
+| AttendanceBar | `apps/web/components/attendance/AttendanceBar.tsx` | custom | Built (2026-12-17) | `h-1 rounded-full bg-border`; fill by configured thresholds |
 | EmptyState | `apps/web/components/ui/EmptyState.tsx` | custom | Built (2026-12-17) | centered `text-text-muted py-12`, icon, title, optional description & CTA |
 | ErrorState | `apps/web/components/ui/ErrorState.tsx` | custom | Built (2026-12-17) | message + Retry button + request ID in `text-xs text-text-muted tabular-nums` |
 | Skeleton | `apps/web/components/ui/skeleton.tsx` | Skeleton | Built (2026-12-17) | `bg-surface-secondary animate-pulse rounded-md` |
 | ConfirmDialog | `apps/web/components/ui/ConfirmDialog.tsx` | AlertDialog | Built (2026-12-17) | destructive confirm button uses `destructive` variant |
 | ReasonDialog | `apps/web/components/ui/ReasonDialog.tsx` | Dialog | Built (2026-12-17) | required textarea with minimum length (20); used for overrides and rules |
 | Toast | `apps/web/app/layout.tsx` (`sonner`) | Sonner | Built (2026-12-17) | `Toaster position="top-right" duration={4000}`; no names or incident details |
-| OfflineBanner | `components/attendance/OfflineBanner.tsx` | Alert | Planned | `bg-warning-bg text-warning rounded-lg px-4 py-2`, shows unsynced count |
+| OfflineBanner | `apps/web/components/attendance/OfflineBanner.tsx` | Alert | Built (2026-12-17) | `bg-warning-bg text-warning rounded-lg px-4 py-2`, shows unsynced count |
 | ScannerPanel | `features/attendance/ScannerPanel.tsx` | custom | Planned | camera view + manual input fallback; see Part 6 Scanner screens |
 | StudentPhotoCard | `features/attendance/StudentPhotoCard.tsx` | Card | Planned | large photo, name, register number, result pill |
 | RosterList | `features/attendance/RosterList.tsx` | custom | Planned | scanned/unscanned rows, counter chips |
@@ -566,7 +566,7 @@ Paths are relative to `apps/web/` unless stated. Base column names the shadcn/ui
 | EvidenceGallery | `apps/web/components/issues/EvidenceGallery.tsx` | Dialog | Built (2026-12-17) | thumbnails via `/api/v1/evidence/:id` stream, view logged |
 | DeadlineChip | `apps/web/components/issues/DeadlineChip.tsx` | Badge | Built (2026-12-17) | `text-danger` when overdue, `Escalated` badge when flagged |
 | StatutoryNotice | `apps/web/components/issues/StatutoryNotice.tsx` | Alert | Built (2026-12-17) | `bg-info-bg text-info rounded-lg p-3` |
-| ChartCard | `components/dashboard/ChartCard.tsx` | Card + Recharts | Planned | see Part 6 Charts |
+| ChartCard | `apps/web/components/dashboard/ChartCard.tsx` | Card + Recharts | Built (2026-12-17) | `var(--chart-1)` bars, dashed `var(--chart-grid)`, `var(--chart-axis)` 12px, table alternative |
 | LoginCard | `apps/web/app/(auth)/login/page.tsx` | Card | Built (2026-12-17) | split-screen Academic Navy hero + Login ID/Password + TOTP + forced password change |
 
 Mobile widgets (paths relative to `apps/mobile/lib/`): `core/theme/app_theme.dart` (Part 7), `features/attendance/presentation/scanner_screen.dart`, `features/gate/presentation/gate_result_card.dart`, `features/cards/presentation/temp_pass_card.dart` (QR that refreshes every 60 seconds), `core/sync/offline_banner.dart`. All Planned.

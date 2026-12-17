@@ -9,7 +9,7 @@ import {
   uuidv7,
 } from "@campus/shared";
 import { hashPassword } from "../../lib/crypto";
-import { AppError, decodeCursor, encodeCursor, ok, okList } from "../../lib/errors";
+import { AppError, decodeCursor, encodeCursor, ok, okList, parseJsonBody } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import { requirePermission } from "../../middleware/permissions";
 import type { AppEnv } from "../../types";
@@ -97,7 +97,7 @@ usersRoutes.get("/users", requirePermission("manage_users"), async (c) => {
 });
 
 usersRoutes.post("/users", requirePermission("manage_users"), async (c) => {
-  const parsed = CreateUserInputSchema.safeParse(await c.req.json());
+  const parsed = CreateUserInputSchema.safeParse(await parseJsonBody(c));
   if (!parsed.success) {
     throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid user.");
   }
@@ -166,7 +166,7 @@ usersRoutes.patch(
   "/users/:id/status",
   requirePermission("manage_users"),
   async (c) => {
-    const parsed = UpdateUserStatusInputSchema.safeParse(await c.req.json());
+    const parsed = UpdateUserStatusInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", "Invalid status.");
     }

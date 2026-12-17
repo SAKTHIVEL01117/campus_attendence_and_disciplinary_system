@@ -6,6 +6,8 @@ import { useRequireRole } from "@/lib/use-session";
 import { formatKolkataDateTime } from "@/lib/utils";
 
 const NAV_ITEMS = [
+  { label: "Dashboard", href: "/student" },
+  { label: "Attendance", href: "/student/attendance" },
   { label: "Issues", href: "/student/issues" },
   { label: "ID card", href: "/student/card" },
   { label: "Profile", href: "/student/profile" },

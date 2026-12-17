@@ -20,7 +20,7 @@ import {
   UpdateCardInputSchema,
   uuidv7,
 } from "@campus/shared";
-import { AppError, decodeCursor, encodeCursor, ok, okList } from "../../lib/errors";
+import { AppError, decodeCursor, encodeCursor, ok, okList, parseJsonBody } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import { idempotencyMiddleware } from "../../middleware/idempotency";
 import { requirePermission } from "../../middleware/permissions";
@@ -92,7 +92,7 @@ cardsRoutes.post(
   "/cards",
   requirePermission("manage_students_cards"),
   async (c) => {
-    const parsed = LinkCardInputSchema.safeParse(await c.req.json());
+    const parsed = LinkCardInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid card.");
     }
@@ -150,7 +150,7 @@ cardsRoutes.patch(
   "/cards/:id",
   requirePermission("manage_students_cards"),
   async (c) => {
-    const parsed = UpdateCardInputSchema.safeParse(await c.req.json());
+    const parsed = UpdateCardInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(422, "VALIDATION_ERROR", "Invalid card update.");
     }
@@ -269,7 +269,7 @@ cardsRoutes.post(
   "/cards/:id/hold",
   requirePermission("hold_release_card"),
   async (c) => {
-    const parsed = HoldCardInputSchema.safeParse(await c.req.json());
+    const parsed = HoldCardInputSchema.safeParse(await parseJsonBody(c));
     if (!parsed.success) {
       throw new AppError(
         422,

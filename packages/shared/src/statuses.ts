@@ -42,3 +42,13 @@ export type IssueStatus = z.infer<typeof IssueStatusSchema>;
 export const SESSION_STATUSES = ["open", "submitted", "cancelled"] as const;
 export const SessionStatusSchema = z.enum(SESSION_STATUSES);
 export type SessionStatus = z.infer<typeof SessionStatusSchema>;
+
+export const ATTENDED_STATUSES: readonly AttendanceStatus[] = [
+  "present",
+  "late",
+  "on_duty",
+] as const;
+
+export function isAttendedStatus(status: string): boolean {
+  return (ATTENDED_STATUSES as readonly string[]).includes(status);
+}
