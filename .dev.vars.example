@@ -1,0 +1,11 @@
+# Local secrets for apps/api & apps/jobs (copy to apps/api/.dev.vars; never commit .dev.vars)
+ENVIRONMENT=local
+APP_ORIGIN=http://localhost:3000
+
+# 64-char hex (32-byte) keys; generate with:
+# node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+TOTP_ENCRYPTION_KEY=replace-with-64-char-hex-key
+PASS_SIGNING_KEY=replace-with-64-char-hex-key
+
+# Optional: Cloudflare Turnstile secret (leave blank to bypass in local dev)
+TURNSTILE_SECRET=

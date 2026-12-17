@@ -1,0 +1,85 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "campus-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "campus-core-local",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "binding": "ATT_2026",
+      "database_name": "campus-attendance-2026-27-local",
+      "database_id": "00000000-0000-0000-0000-000000000002"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "campus-files-local" }
+  ],
+  "queues": {
+    "consumers": [
+      { "queue": "campus-events-local", "max_batch_size": 10, "max_retries": 3 }
+    ]
+  },
+  "triggers": {
+    "crons": ["0 20 * * *"]
+  },
+  "env": {
+    "staging": {
+      "name": "campus-jobs-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "campus-core-staging",
+          "database_id": "REPLACE_WITH_STAGING_CORE_D1_ID"
+        },
+        {
+          "binding": "ATT_2026",
+          "database_name": "campus-attendance-2026-27-staging",
+          "database_id": "REPLACE_WITH_STAGING_ATT_D1_ID"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "campus-files-staging" }
+      ],
+      "queues": {
+        "consumers": [
+          { "queue": "campus-events-staging", "max_batch_size": 10, "max_retries": 3 }
+        ]
+      },
+      "triggers": {
+        "crons": ["0 20 * * *"]
+      }
+    },
+    "production": {
+      "name": "campus-jobs-production",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "campus-core",
+          "database_id": "REPLACE_WITH_PROD_CORE_D1_ID"
+        },
+        {
+          "binding": "ATT_2026",
+          "database_name": "campus-attendance-2026-27",
+          "database_id": "REPLACE_WITH_PROD_ATT_D1_ID"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "campus-files" }
+      ],
+      "queues": {
+        "consumers": [
+          { "queue": "campus-events", "max_batch_size": 10, "max_retries": 3 }
+        ]
+      },
+      "triggers": {
+        "crons": ["0 20 * * *"]
+      }
+    }
+  }
+}

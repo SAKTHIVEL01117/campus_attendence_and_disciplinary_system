@@ -1,27 +1,23 @@
 {
-  "name": "campus_attendance_and_discipline_system",
+  "name": "campus-system",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "dev:web": "pnpm --filter @campus/web dev",
+    "dev:api": "pnpm --filter @campus/api dev",
+    "dev:jobs": "pnpm --filter @campus/jobs dev",
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter @campus/db generate",
+    "db:migrate:local": "pnpm --filter @campus/db migrate:local",
+    "db:seed": "pnpm --filter @campus/db seed",
+    "create-super-admin": "pnpm --filter @campus/api create-super-admin"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
-  },
-  "packageManager": "pnpm@12.16.1"
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
 }

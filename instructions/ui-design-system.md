@@ -535,38 +535,39 @@ Paths are relative to `apps/web/` unless stated. Base column names the shadcn/ui
 
 | Component | Planned file | Base | Status | Key classes / notes |
 | --- | --- | --- | --- | --- |
-| AppShell | `components/layout/AppShell.tsx` | custom | Planned | `min-h-screen bg-background flex` |
-| Sidebar | `components/layout/Sidebar.tsx` | Sidebar | Planned | `w-64 bg-surface border-r border-border`; active item `bg-primary-subtle text-primary`; inactive `text-text-secondary hover:bg-surface-secondary` |
-| Header | `components/layout/Header.tsx` | custom | Planned | `sticky top-0 z-40 h-14 bg-surface border-b border-border px-4 md:px-6 flex items-center` |
-| ScopeLabel | `components/layout/ScopeLabel.tsx` | Badge | Planned | `bg-primary-subtle text-primary rounded-full px-2 py-0.5 text-xs font-medium` |
-| ThemeToggle | `components/layout/ThemeToggle.tsx` | Button (ghost) | Planned | ghost button, `aria-label`, stores choice in try/catch `localStorage` |
-| PageHeader | `components/layout/PageHeader.tsx` | custom | Planned | title `text-2xl font-semibold text-text-primary`; breadcrumb `text-xs text-text-muted` |
-| Card | `components/ui/card.tsx` | Card | Planned | see Part 6 Cards |
-| StatCard | `components/dashboard/StatCard.tsx` | Card | Planned | `rounded-xl p-5`; number `text-3xl font-semibold tabular-nums`; label `text-sm text-text-secondary` |
-| Button | `components/ui/button.tsx` | Button | Planned | see Part 6 Buttons |
-| Input / Select / Textarea | `components/ui/*` | Input etc. | Planned | see Part 6 Inputs |
-| StatusBadge | `components/ui/StatusBadge.tsx` | Badge | Planned | takes `domain` + `value`, reads the Part 3 mapping table, renders icon + label |
-| SeverityBadge | `components/issues/SeverityBadge.tsx` | Badge | Planned | critical is solid `bg-danger text-primary-foreground` |
-| DataTable | `components/ui/DataTable.tsx` | Table + TanStack | Planned | see Part 6 Tables |
-| CursorPagination | `components/ui/CursorPagination.tsx` | Button | Planned | Previous / Next secondary buttons, no page numbers |
+| AppShell | `apps/web/components/layout/AppShell.tsx` | custom | Built (2026-12-17) | `min-h-screen bg-background flex` |
+| Sidebar | `apps/web/components/layout/Sidebar.tsx` | custom | Built (2026-12-17) | `w-64 bg-surface border-r border-border`; active `bg-primary-subtle text-primary border-l-[3px] border-highlight`; inactive `text-text-secondary hover:bg-surface-secondary` |
+| Header | `apps/web/components/layout/Header.tsx` | custom | Built (2026-12-17) | `sticky top-0 z-40 h-14 bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between gap-4` |
+| ScopeLabel | `apps/web/components/layout/ScopeLabel.tsx` | Badge | Built (2026-12-17) | `bg-primary-subtle text-primary rounded-full px-2 py-0.5 text-xs font-medium` |
+| ThemeToggle | `apps/web/components/layout/ThemeToggle.tsx` | Button (ghost) | Built (2026-12-17) | `useSyncExternalStore` + `localStorage` try/catch |
+| PageHeader | `apps/web/components/layout/PageHeader.tsx` | custom | Built (2026-12-17) | title `text-2xl font-semibold leading-8 text-text-primary`; subtitle `text-xs text-text-muted` |
+| Card | `apps/web/components/ui/card.tsx` | Card | Built (2026-12-17) | `bg-surface border border-border rounded-xl p-4 md:p-6 shadow-card` |
+| StatCard | `apps/web/components/dashboard/StatCard.tsx` | Card | Built (2026-12-17) | `p-5`; number `text-3xl font-semibold tabular-nums`; label `text-sm text-text-secondary` |
+| RecentActivityCard | `apps/web/components/dashboard/RecentActivityCard.tsx` | Card | Built (2026-12-17) | `divide-y divide-border` rows with `tabular-nums` timestamp, description, and `StatusBadge` |
+| Button | `apps/web/components/ui/button.tsx` | Button | Built (2026-12-17) | `primary`, `secondary`, `ghost`, `destructive` variants; `focus-visible:ring-2 focus-visible:ring-highlight` |
+| Input / Select / Textarea | `apps/web/components/ui/{input,select,textarea}.tsx` | Input / Select / Textarea | Built (2026-12-17) | `bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-text-primary` |
+| StatusBadge | `apps/web/components/ui/StatusBadge.tsx` | Badge | Built (2026-12-17) | takes `domain` + `value`, reads Part 3 mapping table, renders icon + label |
+| SeverityBadge | `apps/web/components/issues/SeverityBadge.tsx` | Badge | Built (2026-12-17) | critical is solid `bg-danger text-primary-foreground` |
+| DataTable | `apps/web/components/ui/DataTable.tsx` | Table + TanStack | Built (2026-12-17) | `bg-surface-secondary` header, `border-b border-border` rows, stacked mobile cards, cursor pagination |
+| CursorPagination | `apps/web/components/ui/CursorPagination.tsx` | Button | Built (2026-12-17) | Previous / Next secondary buttons, no page numbers |
 | AttendanceBar | `components/attendance/AttendanceBar.tsx` | custom | Planned | `h-1 rounded-full bg-border`; fill by configured thresholds |
-| EmptyState | `components/ui/EmptyState.tsx` | custom | Planned | `text-center text-text-muted py-12`, optional icon and CTA |
-| ErrorState | `components/ui/ErrorState.tsx` | custom | Planned | message + Retry button + request ID in `text-xs text-text-muted` |
-| Skeleton | `components/ui/skeleton.tsx` | Skeleton | Planned | `bg-surface-secondary animate-pulse rounded-md` |
-| ConfirmDialog | `components/ui/ConfirmDialog.tsx` | AlertDialog | Planned | destructive confirm button uses Destructive variant |
-| ReasonDialog | `components/ui/ReasonDialog.tsx` | Dialog | Planned | required textarea with minimum length; used for overrides and corrections |
-| Toast | `components/ui/sonner.tsx` | Sonner | Planned | no names or incident details in messages |
+| EmptyState | `apps/web/components/ui/EmptyState.tsx` | custom | Built (2026-12-17) | centered `text-text-muted py-12`, icon, title, optional description & CTA |
+| ErrorState | `apps/web/components/ui/ErrorState.tsx` | custom | Built (2026-12-17) | message + Retry button + request ID in `text-xs text-text-muted tabular-nums` |
+| Skeleton | `apps/web/components/ui/skeleton.tsx` | Skeleton | Built (2026-12-17) | `bg-surface-secondary animate-pulse rounded-md` |
+| ConfirmDialog | `apps/web/components/ui/ConfirmDialog.tsx` | AlertDialog | Built (2026-12-17) | destructive confirm button uses `destructive` variant |
+| ReasonDialog | `apps/web/components/ui/ReasonDialog.tsx` | Dialog | Built (2026-12-17) | required textarea with minimum length (20); used for overrides and rules |
+| Toast | `apps/web/app/layout.tsx` (`sonner`) | Sonner | Built (2026-12-17) | `Toaster position="top-right" duration={4000}`; no names or incident details |
 | OfflineBanner | `components/attendance/OfflineBanner.tsx` | Alert | Planned | `bg-warning-bg text-warning rounded-lg px-4 py-2`, shows unsynced count |
 | ScannerPanel | `features/attendance/ScannerPanel.tsx` | custom | Planned | camera view + manual input fallback; see Part 6 Scanner screens |
 | StudentPhotoCard | `features/attendance/StudentPhotoCard.tsx` | Card | Planned | large photo, name, register number, result pill |
 | RosterList | `features/attendance/RosterList.tsx` | custom | Planned | scanned/unscanned rows, counter chips |
-| GateResult | `features/cards/GateResult.tsx` | custom | Planned | full-width status panel; name, photo, validity only |
-| IssueTimeline | `features/issues/IssueTimeline.tsx` | custom | Planned | concentric dots: 16px ring `*-bg`, 8px dot `*` color |
-| EvidenceGallery | `features/issues/EvidenceGallery.tsx` | Dialog | Planned | thumbnails via API stream, view logged |
-| DeadlineChip | `features/issues/DeadlineChip.tsx` | Badge | Planned | `text-danger` when overdue |
-| StatutoryNotice | `features/issues/StatutoryNotice.tsx` | Alert | Planned | `bg-info-bg text-info rounded-lg p-3` |
+| GateResult | `apps/web/components/cards/GateResult.tsx` | custom | Built (2026-12-17) | full-width status panel; name, photo, validity only (`success-bg` / `danger-bg`) |
+| IssueTimeline | `apps/web/components/issues/IssueTimeline.tsx` | custom | Built (2026-12-17) | concentric dots: 16px ring `*-bg`, 8px dot `*` color |
+| EvidenceGallery | `apps/web/components/issues/EvidenceGallery.tsx` | Dialog | Built (2026-12-17) | thumbnails via `/api/v1/evidence/:id` stream, view logged |
+| DeadlineChip | `apps/web/components/issues/DeadlineChip.tsx` | Badge | Built (2026-12-17) | `text-danger` when overdue, `Escalated` badge when flagged |
+| StatutoryNotice | `apps/web/components/issues/StatutoryNotice.tsx` | Alert | Built (2026-12-17) | `bg-info-bg text-info rounded-lg p-3` |
 | ChartCard | `components/dashboard/ChartCard.tsx` | Card + Recharts | Planned | see Part 6 Charts |
-| LoginCard | `app/(auth)/login/page.tsx` | Card | Planned | `w-full max-w-[440px] bg-surface border border-border rounded-xl p-8`; Turnstile widget; TOTP step for admins and HODs |
+| LoginCard | `apps/web/app/(auth)/login/page.tsx` | Card | Built (2026-12-17) | split-screen Academic Navy hero + Login ID/Password + TOTP + forced password change |
 
 Mobile widgets (paths relative to `apps/mobile/lib/`): `core/theme/app_theme.dart` (Part 7), `features/attendance/presentation/scanner_screen.dart`, `features/gate/presentation/gate_result_card.dart`, `features/cards/presentation/temp_pass_card.dart` (QR that refreshes every 60 seconds), `core/sync/offline_banner.dart`. All Planned.
 

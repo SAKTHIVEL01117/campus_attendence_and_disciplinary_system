@@ -1,0 +1,131 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "campus-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "APP_ORIGIN": "http://localhost:3000",
+    "MIN_APP_VERSION": "1.0.0"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "campus-core-local",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../packages/db/migrations/core"
+    },
+    {
+      "binding": "ATT_2026",
+      "database_name": "campus-attendance-2026-27-local",
+      "database_id": "00000000-0000-0000-0000-000000000002"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "campus-files-local" }
+  ],
+  "queues": {
+    "producers": [
+      { "binding": "EVENTS", "queue": "campus-events-local" }
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "CLASS_SESSION", "class_name": "ClassSession" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ClassSession"] }
+  ],
+  "workflows": [
+    {
+      "name": "issue-timers",
+      "binding": "ISSUE_TIMERS",
+      "class_name": "IssueTimers"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "campus-api-staging",
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "APP_ORIGIN": "https://campus-web-staging.workers.dev",
+        "MIN_APP_VERSION": "1.0.0"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "campus-core-staging",
+          "database_id": "REPLACE_WITH_STAGING_CORE_D1_ID"
+        },
+        {
+          "binding": "ATT_2026",
+          "database_name": "campus-attendance-2026-27-staging",
+          "database_id": "REPLACE_WITH_STAGING_ATT_D1_ID"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "campus-files-staging" }
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "EVENTS", "queue": "campus-events-staging" }
+        ]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "CLASS_SESSION", "class_name": "ClassSession" }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "issue-timers-staging",
+          "binding": "ISSUE_TIMERS",
+          "class_name": "IssueTimers"
+        }
+      ]
+    },
+    "production": {
+      "name": "campus-api-production",
+      "vars": {
+        "ENVIRONMENT": "production",
+        "APP_ORIGIN": "https://campus.example.edu",
+        "MIN_APP_VERSION": "1.0.0"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "campus-core",
+          "database_id": "REPLACE_WITH_PROD_CORE_D1_ID"
+        },
+        {
+          "binding": "ATT_2026",
+          "database_name": "campus-attendance-2026-27",
+          "database_id": "REPLACE_WITH_PROD_ATT_D1_ID"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "campus-files" }
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "EVENTS", "queue": "campus-events" }
+        ]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "CLASS_SESSION", "class_name": "ClassSession" }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "issue-timers",
+          "binding": "ISSUE_TIMERS",
+          "class_name": "IssueTimers"
+        }
+      ]
+    }
+  }
+}
