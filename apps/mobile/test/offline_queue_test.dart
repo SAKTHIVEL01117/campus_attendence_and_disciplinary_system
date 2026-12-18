@@ -6,6 +6,11 @@ import 'package:campus_mobile/core/auth/token_storage.dart';
 import 'package:campus_mobile/core/router/app_router.dart';
 import 'package:campus_mobile/core/sync/offline_queue.dart';
 
+class _FakeTokenStorage extends TokenStorage {
+  @override
+  Future<String?> readToken() async => 'test-token';
+}
+
 class _FakeAdapter implements HttpClientAdapter {
   int statusToReturn = 200;
   int requestsMade = 0;
@@ -41,7 +46,7 @@ void main() {
   });
 
   test('OfflineScanQueue deduplicates, syncs, and preserves 409 conflicts', () async {
-    final client = ApiClient(TokenStorage());
+    final client = ApiClient(_FakeTokenStorage());
     final adapter = _FakeAdapter();
     client.dio.httpClientAdapter = adapter;
 
