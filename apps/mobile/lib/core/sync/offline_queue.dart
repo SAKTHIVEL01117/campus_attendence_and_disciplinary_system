@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart';
 import '../api/api_client.dart';
 import 'offline_db.dart';
 
