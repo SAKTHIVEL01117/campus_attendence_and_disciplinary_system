@@ -84,6 +84,11 @@ export class IssueTimers extends WorkflowEntrypoint<Env, IssueTimerPayload> {
       if (row.status === "awaiting_response") {
         const now = nowUtcIso();
         const reviewDueAt = addWorkingHours(now, 72);
+        await this.env.DB.prepare(
+          "INSERT OR IGNORE INTO users (id, login_id, name, password_hash, must_change_password, status, created_at) VALUES ('system', 'SYSTEM', 'System Workflow', '!disabled', 0, 'disabled', ?1)"
+        )
+          .bind(now)
+          .run();
         await db.batch([
           db
             .update(issues)

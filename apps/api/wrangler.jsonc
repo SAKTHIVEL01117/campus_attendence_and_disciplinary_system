@@ -8,7 +8,10 @@
   "vars": {
     "ENVIRONMENT": "local",
     "APP_ORIGIN": "http://localhost:3000",
-    "MIN_APP_VERSION": "1.0.0"
+    "MIN_APP_VERSION": "1.0.0",
+    "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+    "B2_REGION": "us-east",
+    "B2_BUCKET_NAME": "campus-disciplinary-system"
   },
   "d1_databases": [
     {
@@ -23,9 +26,6 @@
       "database_id": "00000000-0000-0000-0000-000000000002",
       "migrations_dir": "../../packages/db/migrations/attendance"
     }
-  ],
-  "r2_buckets": [
-    { "binding": "FILES", "bucket_name": "campus-files-local" }
   ],
   "queues": {
     "producers": [
@@ -53,22 +53,24 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "APP_ORIGIN": "https://campus-web-staging.workers.dev",
-        "MIN_APP_VERSION": "1.0.0"
+        "MIN_APP_VERSION": "1.0.0",
+        "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+        "B2_REGION": "us-east",
+        "B2_BUCKET_NAME": "campus-disciplinary-system-staging"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "campus-core-staging",
-          "database_id": "REPLACE_WITH_STAGING_CORE_D1_ID"
+          "database_id": "76914a19-6aab-4909-b771-d91233e31460",
+          "migrations_dir": "../../packages/db/migrations/core"
         },
         {
           "binding": "ATT_2026",
           "database_name": "campus-attendance-2026-27-staging",
-          "database_id": "REPLACE_WITH_STAGING_ATT_D1_ID"
+          "database_id": "0bd9b806-6e5e-48d7-afb9-43f364e7b2bb",
+          "migrations_dir": "../../packages/db/migrations/attendance"
         }
-      ],
-      "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "campus-files-staging" }
       ],
       "queues": {
         "producers": [
@@ -93,22 +95,24 @@
       "vars": {
         "ENVIRONMENT": "production",
         "APP_ORIGIN": "https://campus.example.edu",
-        "MIN_APP_VERSION": "1.0.0"
+        "MIN_APP_VERSION": "1.0.0",
+        "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+        "B2_REGION": "us-east",
+        "B2_BUCKET_NAME": "campus-disciplinary-system-prod"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "campus-core",
-          "database_id": "REPLACE_WITH_PROD_CORE_D1_ID"
+          "database_id": "3436a293-4e8d-43a7-8172-3b778e6cea8c",
+          "migrations_dir": "../../packages/db/migrations/core"
         },
         {
           "binding": "ATT_2026",
           "database_name": "campus-attendance-2026-27",
-          "database_id": "REPLACE_WITH_PROD_ATT_D1_ID"
+          "database_id": "eda39c6b-7c83-412f-9bc0-33e13dfcc022",
+          "migrations_dir": "../../packages/db/migrations/attendance"
         }
-      ],
-      "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "campus-files" }
       ],
       "queues": {
         "producers": [

@@ -321,11 +321,16 @@ export async function confirmTotpSetup(
     throw new AppError(401, "CHALLENGE_EXPIRED", "Setup expired. Start again.");
   }
 
+  const confirmRateKey = `totp-confirm:${input.userId}`;
+  await checkRateLimit(db, confirmRateKey);
+
   const secret = await decryptTotpSecret(payload.enc, input.totpKeyHex);
   const valid = await verifyTotpCode(secret, input.code);
   if (!valid) {
+    await recordFailure(db, confirmRateKey);
     throw new AppError(401, "INVALID_TOTP", "Invalid 6-digit code.");
   }
+  await clearFailures(db, confirmRateKey);
 
   await repo.saveUserTotpSecret(db, input.userId, payload.enc);
   await writeAuditLog(db, {

@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../core/sync/offline_queue.dart';
 import '../../features/attendance/presentation/barcode_test_screen.dart';
 import '../../features/attendance/presentation/scanner_screen.dart';
 import '../../features/cards/presentation/temp_pass_card.dart';
@@ -40,7 +41,7 @@ bool isRouteAllowedForRole(String path, String? role) {
   return false;
 }
 
-GoRouter buildAppRouter(String? role) {
+GoRouter buildAppRouter(String? role, {OfflineScanQueue? queue}) {
   return GoRouter(
     initialLocation: defaultRouteForRole(role),
     redirect: (_, state) {
@@ -64,8 +65,10 @@ GoRouter buildAppRouter(String? role) {
       ),
       GoRoute(
         path: '/staff/sessions/:id',
-        builder: (_, state) =>
-            ScannerScreen(sessionId: state.pathParameters['id'] ?? ''),
+        builder: (_, state) => ScannerScreen(
+          sessionId: state.pathParameters['id'] ?? '',
+          queue: queue,
+        ),
       ),
       GoRoute(
         path: '/gate',

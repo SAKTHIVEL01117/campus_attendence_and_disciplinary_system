@@ -1,25 +1,26 @@
 # ADR-001: Web Worker Adapter (vinext vs. OpenNext)
 
-- **Date:** 2026-12-17
-- **Status:** Accepted
-- **Phase:** Phase 0 (Setup)
+- **Date:** 2026-12-18 (Updated from 2026-12-17)
+- **Status:** Superseded by `@opennextjs/cloudflare` fallback
+- **Phase:** Phase 0 / Phase 5 Staging Preparation
 
 ## Context
 
-`docs/architecture.md` §2 specifies Next.js 16 App Router on Cloudflare Workers using `vinext`, with OpenNext (`@opennextjs/cloudflare`) as the fallback if `vinext check` reveals compatibility gaps.
+`docs/architecture.md` §2 specifies Next.js 16 App Router on Cloudflare Workers using `vinext`, with OpenNext (`@opennextjs/cloudflare`) as the fallback if `vinext` has compatibility gaps.
 
-## Verification (`pnpm dlx vinext check` on `apps/web`)
+## Evaluation
 
-- `vinext` version tested: `1.4.9`
-- Result: **91% compatible (9 supported, 2 partial, 0 issues)**
-- Supported: `next/font/google` (Inter), `next/image`, `tailwindcss`, `lucide-react`, `zod`, `react-hook-form`, App Router (`app/`).
-- Partial: `turbopack` loader rules and `cacheComponents` (both were default `create-next-app` settings; personal portal pages must never be cached per `architecture.md` §7 anyway).
+1. **`vinext` (`1.4.9`):** `pnpm dlx vinext check` reported 96% compatibility (13 supported, 1 partial, 0 issues), but ignores `turbopack.rules` (`@tailwindcss/turbopack` in `next.config.ts`) and replaces `next dev` / `next build` with Vite + `@vitejs/plugin-rsc` + `react-server-dom-webpack`.
+2. **`@opennextjs/cloudflare` (`1.21.1`):** Preserves 100% of native Next.js 16.5.1 + Turbopack + React 19.3.1 build behavior, outputs `.open-next/worker.js` and `.open-next/assets`, and provides `getCloudflareContext({ async: true })` for the `API` Cloudflare Service Binding in `apps/web/app/api/[...path]/route.ts`.
 
 ## Decision
 
-Proceed with **`vinext`** as the Cloudflare Workers adapter for `apps/web`. Remove `cacheComponents` and `partialPrefetching` from `next.config.ts` so personal pages remain dynamic and uncached.
+Use **`@opennextjs/cloudflare`** as the Cloudflare Workers adapter for `apps/web`:
+- Entry point: `.open-next/worker.js` (`nodejs_compat`, `global_fetch_strictly_public`).
+- Static assets: `.open-next/assets` (`binding: "ASSETS"`).
+- Service binding: `API` -> `campus-api-staging` (staging) / `campus-api-production` (production).
 
 ## Consequences
 
-- `apps/web` can deploy to Cloudflare Workers via `vinext` + `wrangler`.
-- If a future Next.js feature needed in Phases 1–4 hits a `vinext` runtime gap, we will switch to `@opennextjs/cloudflare` and supersede this ADR.
+- `next build` and `next dev` remain standard Next.js 16.
+- On Windows, `opennextjs-cloudflare build` requires Developer Mode (or WSL/Linux CI) because Next.js standalone tracing creates symlinks under `.next/standalone/node_modules/.pnpm` (`EPERM` without symlink privileges). CI runs `build:worker` and `wrangler deploy --dry-run --env staging` on `ubuntu-latest`.

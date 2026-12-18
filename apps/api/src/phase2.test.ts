@@ -18,9 +18,9 @@ import {
 } from "./lib/crypto";
 import { clearRateLimitForTests } from "./modules/auth/service";
 import { checkOverdueCardHolds, processQueueEvent } from "../../jobs/src/index";
+import { MemoryStorageAdapter } from "@campus/storage";
 import {
   applyCoreMigrations,
-  createMemoryR2,
   createSqliteD1,
 } from "./test-utils";
 
@@ -30,7 +30,7 @@ const TEST_KEY =
 describe("Phase 2: Issues, Evidence, Card Holds, Passes & Queue Idempotency", () => {
   let sqlite: DatabaseSync;
   let db: D1Database;
-  let r2: R2Bucket;
+  let storage: MemoryStorageAdapter;
   let env: Record<string, unknown>;
   let tokens: Record<string, string>;
   let passHash: string;
@@ -58,13 +58,13 @@ describe("Phase 2: Issues, Evidence, Card Holds, Passes & Queue Idempotency", ()
     sqlite = new DatabaseSync(":memory:");
     applyCoreMigrations(sqlite);
     db = createSqliteD1(sqlite);
-    r2 = createMemoryR2();
+    storage = new MemoryStorageAdapter();
     env = {
       ENVIRONMENT: "test",
       APP_ORIGIN: "http://localhost:3000",
       MIN_APP_VERSION: "1.0.0",
       DB: db,
-      FILES: r2,
+      STORAGE: storage,
       TOTP_ENCRYPTION_KEY: TEST_KEY,
       PASS_SIGNING_KEY: TEST_KEY,
     };
@@ -546,7 +546,7 @@ describe("Phase 2: Issues, Evidence, Card Holds, Passes & Queue Idempotency", ()
 
   it("processes queue events idempotently and computes working hours/days", async () => {
     const eventId = uuidv7();
-    const jobsEnv = { DB: db, ATT_2026: db, FILES: r2 };
+    const jobsEnv = { DB: db, ATT_2026: db, STORAGE: storage };
     const first = await processQueueEvent(jobsEnv, {
       id: eventId,
       type: "issue.raised",

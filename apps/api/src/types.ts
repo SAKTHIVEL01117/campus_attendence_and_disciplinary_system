@@ -1,4 +1,5 @@
 import type { Role, ScopeLevel } from "@campus/shared";
+import type { StorageAdapter } from "@campus/storage";
 
 export interface AuthUser {
   id: string;
@@ -19,7 +20,12 @@ export interface Env {
   MIN_APP_VERSION: string;
   DB: D1Database;
   ATT_2026: D1Database;
-  FILES: R2Bucket;
+  B2_ENDPOINT: string;
+  B2_REGION: string;
+  B2_BUCKET_NAME: string;
+  B2_ACCESS_KEY_ID?: string;
+  B2_SECRET_ACCESS_KEY?: string;
+  STORAGE?: StorageAdapter;
   EVENTS: Queue;
   CLASS_SESSION: DurableObjectNamespace;
   ISSUE_TIMERS: Workflow;

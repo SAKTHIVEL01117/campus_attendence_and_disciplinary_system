@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import {
   attendanceSummary,
   campuses,
@@ -11,6 +11,7 @@ import {
   settings,
   students,
   subjects,
+  timetableSlots,
 } from "@campus/db";
 import { AppError, ok } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
@@ -24,7 +25,7 @@ export const reportsRoutes = new Hono<AppEnv>();
 reportsRoutes.use("/reports/*", requireAuth);
 
 function sanitizeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -57,6 +58,48 @@ reportsRoutes.get(
       conditions.push(eq(departments.id, actor.departmentId));
     } else if (scope === "own" && actor.role === "student") {
       conditions.push(eq(students.userId, actor.id));
+    } else if (scope === "own" && actor.role === "staff") {
+      const staffSlots = await db
+        .select({
+          sectionId: timetableSlots.sectionId,
+          subjectId: timetableSlots.subjectId,
+        })
+        .from(timetableSlots)
+        .where(eq(timetableSlots.staffUserId, actor.id));
+      if (staffSlots.length === 0) {
+        if (format === "csv") {
+          await writeAuditLog(db, {
+            actorId: actor.id,
+            action: "reports.attendance_exported",
+            entity: "attendance_summary",
+            reason: `academicYear=${academicYear}, rows=0`,
+          });
+          return new Response(
+            "campus,department,register_no,student_name,subject,held,attended,pct",
+            {
+              headers: {
+                "content-type": "text/csv; charset=utf-8",
+                "content-disposition": 'attachment; filename="attendance-report.csv"',
+              },
+            }
+          );
+        }
+        return ok(c, {
+          thresholdPct: 75,
+          campuses: [],
+          departments: [],
+          totalRows: 0,
+        });
+      }
+      const pairFilters = staffSlots.map((s) =>
+        and(
+          eq(students.sectionId, s.sectionId),
+          eq(attendanceSummary.subjectId, s.subjectId)
+        )
+      );
+      conditions.push(or(...pairFilters)!);
+    } else if (scope !== "all") {
+      throw new AppError(403, "FORBIDDEN", "Not allowed to view attendance reports.");
     }
 
     const rows = await db
@@ -254,14 +297,17 @@ reportsRoutes.get(
       .filter((s) => s.count >= 2)
       .sort((a, b) => b.count - a.count);
 
+    const weeklySeries = Array.from(byWeek.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([label, count]) => ({ label, count }));
+
     return ok(c, {
       total: rows.length,
       openCount,
       escalatedCount,
       bySeverity,
-      byDay: Array.from(byWeek.entries())
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([label, count]) => ({ label, count })),
+      byWeek: weeklySeries,
+      byDay: weeklySeries,
       repeatCases,
     });
   }

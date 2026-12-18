@@ -6,6 +6,7 @@ import { AppError, decodeCursor, encodeCursor, okList } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 import { requirePermission } from "../../middleware/permissions";
 import type { AppEnv } from "../../types";
+import { writeAuditLog } from "./repo";
 
 export const auditRoutes = new Hono<AppEnv>();
 
@@ -74,7 +75,7 @@ auditRoutes.get("/audit", requirePermission("view_audit_log"), async (c) => {
 });
 
 function sanitizeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -105,17 +106,24 @@ auditRoutes.get(
       .orderBy(desc(auditLog.id))
       .limit(1000);
 
+    await writeAuditLog(db, {
+      actorId: actor.id,
+      action: "audit.exported",
+      entity: "audit_log",
+      reason: `rows=${rows.length}`,
+    });
+
     const csvLines = [
       "id,actor_id,action,entity,entity_id,reason,created_at",
       ...rows.map((r) =>
         [
-          r.id,
-          r.actorId,
-          r.action,
-          r.entity,
-          r.entityId ?? "",
+          sanitizeCsvCell(r.id),
+          sanitizeCsvCell(r.actorId),
+          sanitizeCsvCell(r.action),
+          sanitizeCsvCell(r.entity),
+          sanitizeCsvCell(r.entityId ?? ""),
           sanitizeCsvCell(r.reason ?? ""),
-          r.createdAt,
+          sanitizeCsvCell(r.createdAt),
         ].join(",")
       ),
     ];

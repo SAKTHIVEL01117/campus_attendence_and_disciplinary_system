@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { ApiErrorResponse, HealthResponse } from "@campus/shared";
+import { StorageError } from "@campus/storage";
 import { AppError } from "./lib/errors";
 import { originCheck } from "./middleware/origin";
 import { authRoutes } from "./modules/auth/routes";
@@ -24,6 +25,12 @@ app.use("*", async (c, next) => {
   c.set("requestId", requestId);
   c.header("x-request-id", requestId);
   await next();
+  c.header("x-content-type-options", "nosniff");
+  c.header("x-frame-options", "DENY");
+  c.header("referrer-policy", "strict-origin-when-cross-origin");
+  if (c.req.path.startsWith("/api/v1/auth") || c.req.path === "/api/v1/me") {
+    c.header("cache-control", "no-store");
+  }
 });
 
 app.use("/api/v1/*", originCheck);
@@ -39,6 +46,22 @@ app.onError((err, c) => {
       },
     };
     return c.json(body, err.status);
+  }
+  if (err instanceof StorageError) {
+    const status =
+      err.code === "STORAGE_CONFIG_ERROR"
+        ? 500
+        : err.code === "STORAGE_INVALID_KEY"
+          ? 422
+          : 502;
+    const body: ApiErrorResponse = {
+      error: {
+        code: err.code,
+        message: err.message,
+        requestId,
+      },
+    };
+    return c.json(body, status);
   }
 
   console.error(

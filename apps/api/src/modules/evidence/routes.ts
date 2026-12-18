@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { eq, isNull, and } from "drizzle-orm";
 import {
   createCoreDb,
   departments,
@@ -8,46 +8,14 @@ import {
   students,
 } from "@campus/db";
 import { nowUtcIso, uuidv7 } from "@campus/shared";
+import { getStorageAdapter, StorageError } from "@campus/storage";
 import { AppError, ok } from "../../lib/errors";
+import { parseValidatedImageUpload } from "../../lib/media";
 import { requireAuth } from "../../middleware/auth";
 import type { AppEnv } from "../../types";
 import { writeAuditLog } from "../audit/repo";
 
 export const evidenceRoutes = new Hono<AppEnv>();
-
-const MAX_BYTES = 5 * 1024 * 1024;
-
-function detectImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | null {
-  if (
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff
-  ) {
-    return "image/jpeg";
-  }
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0x0a
-  ) {
-    return "image/png";
-  }
-  return null;
-}
-
-async function sha256BytesHex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes.buffer as ArrayBuffer);
-  return Array.from(new Uint8Array(digest), (b) =>
-    b.toString(16).padStart(2, "0")
-  ).join("");
-}
 
 evidenceRoutes.post("/issues/:id/evidence", requireAuth, async (c) => {
   const user = c.get("user");
@@ -79,33 +47,18 @@ evidenceRoutes.post("/issues/:id/evidence", requireAuth, async (c) => {
   }
 
   const formData = await c.req.formData();
-  const rawFile = formData.get("file") as unknown;
-  if (
-    !rawFile ||
-    typeof rawFile !== "object" ||
-    !("arrayBuffer" in rawFile) ||
-    typeof (rawFile as { arrayBuffer: unknown }).arrayBuffer !== "function"
-  ) {
-    throw new AppError(422, "VALIDATION_ERROR", "Image file is required.");
-  }
-  const file = rawFile as { size: number; arrayBuffer: () => Promise<ArrayBuffer> };
-  if (file.size > MAX_BYTES) {
-    throw new AppError(422, "FILE_TOO_LARGE", "Evidence photo must be 5 MB or less.");
-  }
+  const { bytes, mime, ext, sha256 } = await parseValidatedImageUpload(formData);
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = detectImageType(bytes);
-  if (!mime) {
-    throw new AppError(422, "INVALID_FILE_TYPE", "Only JPEG or PNG images are allowed.");
-  }
-
-  const sha256 = await sha256BytesHex(bytes);
-  const ext = mime === "image/png" ? "png" : "jpg";
   const objectKey = `evidence/${uuidv7()}.${ext}`;
-
-  await c.env.FILES.put(objectKey, bytes, {
-    httpMetadata: { contentType: mime },
-  });
+  const storage = getStorageAdapter(c.env);
+  try {
+    await storage.upload(objectKey, bytes, { contentType: mime, sha256 });
+  } catch (err) {
+    if (err instanceof StorageError) {
+      throw new AppError(502, err.code, err.message);
+    }
+    throw err;
+  }
 
   const id = uuidv7();
   const now = nowUtcIso();
@@ -147,7 +100,7 @@ evidenceRoutes.get("/evidence/:id", requireAuth, async (c) => {
     .innerJoin(issues, eq(issueEvidence.issueId, issues.id))
     .innerJoin(departments, eq(issues.departmentId, departments.id))
     .innerJoin(students, eq(issues.studentId, students.id))
-    .where(eq(issueEvidence.id, c.req.param("id")))
+    .where(and(eq(issueEvidence.id, c.req.param("id")), isNull(issueEvidence.purgedAt)))
     .limit(1);
 
   if (!row) throw new AppError(404, "NOT_FOUND", "Evidence not found.");
@@ -163,7 +116,21 @@ evidenceRoutes.get("/evidence/:id", requireAuth, async (c) => {
     throw new AppError(403, "FORBIDDEN", "Cannot view evidence outside your scope.");
   }
 
-  const obj = await c.env.FILES.get(row.evidence.objectKey);
+  const storage = getStorageAdapter(c.env);
+  if (c.req.query("mode") === "signed-url") {
+    const signedUrl = await storage.getSignedDownloadUrl(row.evidence.objectKey, {
+      expiresInSeconds: 120,
+    });
+    await writeAuditLog(db, {
+      actorId: user.id,
+      action: "evidence.viewed",
+      entity: "issue_evidence",
+      entityId: row.evidence.id,
+    });
+    return ok(c, { url: signedUrl, expiresInSeconds: 120 });
+  }
+
+  const obj = await storage.download(row.evidence.objectKey);
   if (!obj) {
     throw new AppError(404, "FILE_MISSING", "Evidence file not found in storage.");
   }
@@ -185,4 +152,55 @@ evidenceRoutes.get("/evidence/:id", requireAuth, async (c) => {
       "cache-control": "no-store",
     },
   });
+});
+
+evidenceRoutes.delete("/evidence/:id", requireAuth, async (c) => {
+  const user = c.get("user");
+  if (
+    user.role !== "super_admin" &&
+    user.role !== "campus_admin" &&
+    user.role !== "hod"
+  ) {
+    throw new AppError(403, "FORBIDDEN", "Not allowed to delete evidence.");
+  }
+
+  const db = createCoreDb(c.env.DB);
+  const [row] = await db
+    .select({
+      evidence: issueEvidence,
+      departmentId: issues.departmentId,
+      campusId: departments.campusId,
+    })
+    .from(issueEvidence)
+    .innerJoin(issues, eq(issueEvidence.issueId, issues.id))
+    .innerJoin(departments, eq(issues.departmentId, departments.id))
+    .where(and(eq(issueEvidence.id, c.req.param("id")), isNull(issueEvidence.purgedAt)))
+    .limit(1);
+
+  if (!row) throw new AppError(404, "NOT_FOUND", "Evidence not found.");
+
+  if (user.role === "campus_admin" && row.campusId !== user.campusId) {
+    throw new AppError(403, "FORBIDDEN", "Cannot delete evidence outside your campus.");
+  }
+  if (user.role === "hod" && row.departmentId !== user.departmentId) {
+    throw new AppError(403, "FORBIDDEN", "Cannot delete evidence outside your department.");
+  }
+
+  const storage = getStorageAdapter(c.env);
+  await storage.delete(row.evidence.objectKey);
+
+  const now = nowUtcIso();
+  await db
+    .update(issueEvidence)
+    .set({ purgedAt: now })
+    .where(eq(issueEvidence.id, row.evidence.id));
+
+  await writeAuditLog(db, {
+    actorId: user.id,
+    action: "evidence.deleted",
+    entity: "issue_evidence",
+    entityId: row.evidence.id,
+  });
+
+  return ok(c, { deleted: true, purgedAt: now });
 });

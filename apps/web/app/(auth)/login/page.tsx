@@ -17,6 +17,25 @@ type LoginResult =
       user: { id: string; loginId: string; name: string; role: Role };
     };
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        el: HTMLElement,
+        opts: {
+          sitekey: string;
+          callback: (token: string) => void;
+          "expired-callback"?: () => void;
+        }
+      ) => string;
+      reset: (id: string) => void;
+      remove: (id: string) => void;
+    };
+  }
+}
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+
 export default function LoginPage() {
   const router = useRouter();
   const [step, setStep] = React.useState<
@@ -32,6 +51,37 @@ export default function LoginPage() {
   const [targetRole, setTargetRole] = React.useState<Role>("student");
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const turnstileRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || step !== "credentials") return;
+    let widgetId: string | null = null;
+    const renderWidget = () => {
+      if (!turnstileRef.current || !window.turnstile) return;
+      widgetId = window.turnstile.render(turnstileRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token) => setTurnstileToken(token),
+        "expired-callback": () => setTurnstileToken(""),
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.onload = renderWidget;
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (widgetId && window.turnstile) {
+        window.turnstile.remove(widgetId);
+      }
+    };
+  }, [step]);
 
   const beginTotpSetup = async () => {
     const setup = await apiFetch<{
@@ -52,7 +102,12 @@ export default function LoginPage() {
     try {
       const { data } = await apiFetch<LoginResult>("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ loginId, password, platform: "web" }),
+        body: JSON.stringify({
+          loginId,
+          password,
+          platform: "web",
+          turnstileToken: turnstileToken || undefined,
+        }),
       });
 
       if (data.requiresTotp) {
@@ -265,14 +320,14 @@ export default function LoginPage() {
                   autoComplete="current-password"
                 />
               </div>
-              <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 flex items-center justify-between text-xs text-text-secondary">
-                <span>
-                  {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-                    ? "Human check required"
-                    : "✓ Verified · Human check"}
-                </span>
-                <span className="text-text-muted">Turnstile</span>
-              </div>
+              {TURNSTILE_SITE_KEY ? (
+                <div ref={turnstileRef} className="min-h-[65px]" />
+              ) : (
+                <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 flex items-center justify-between text-xs text-text-secondary">
+                  <span>✓ Verified · Human check (local dev)</span>
+                  <span className="text-text-muted">Turnstile</span>
+                </div>
+              )}
               <Button
                 type="submit"
                 variant="primary"

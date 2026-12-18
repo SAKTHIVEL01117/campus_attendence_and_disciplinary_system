@@ -1,4 +1,4 @@
-# Local secrets for apps/api & apps/jobs (copy to apps/api/.dev.vars; never commit .dev.vars)
+# Local secrets for apps/api & apps/jobs (copy to apps/api/.dev.vars and apps/jobs/.dev.vars; never commit .dev.vars)
 ENVIRONMENT=local
 APP_ORIGIN=http://localhost:3000
 
@@ -9,3 +9,10 @@ PASS_SIGNING_KEY=replace-with-64-char-hex-key
 
 # Optional: Cloudflare Turnstile secret (leave blank to bypass in local dev)
 TURNSTILE_SECRET=
+
+# Backblaze B2 S3-compatible object storage (private bucket)
+B2_ENDPOINT=s3.us-east-005.backblazeb2.com
+B2_REGION=us-east
+B2_BUCKET_NAME=campus-disciplinary-system
+B2_ACCESS_KEY_ID=replace-with-b2-key-id
+B2_SECRET_ACCESS_KEY=replace-with-b2-application-key
