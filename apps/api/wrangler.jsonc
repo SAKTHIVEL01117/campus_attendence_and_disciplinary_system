@@ -52,7 +52,7 @@
       "name": "campus-api-staging",
       "vars": {
         "ENVIRONMENT": "staging",
-        "APP_ORIGIN": "https://campus-web-staging.workers.dev",
+        "APP_ORIGIN": "https://campus-web-staging.sakthivelprakash2007.workers.dev",
         "MIN_APP_VERSION": "1.0.0",
         "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
         "B2_REGION": "us-east",
