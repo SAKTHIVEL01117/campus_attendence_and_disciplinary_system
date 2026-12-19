@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 
 class PendingScans extends Table {
   TextColumn get clientScanId => text()();
@@ -23,6 +25,16 @@ class CachedRosters extends Table {
 /// Drift SQLite schema for offline attendance queue and 24-hour roster cache.
 class OfflineDatabase extends GeneratedDatabase {
   OfflineDatabase(super.e);
+
+  factory OfflineDatabase.open({File? file}) {
+    final target =
+        file ?? File('${Directory.systemTemp.path}/campus_offline.sqlite');
+    return OfflineDatabase(NativeDatabase(target));
+  }
+
+  factory OfflineDatabase.inMemory() {
+    return OfflineDatabase(NativeDatabase.memory());
+  }
 
   @override
   int get schemaVersion => 1;

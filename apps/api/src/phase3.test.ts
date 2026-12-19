@@ -13,10 +13,10 @@ import {
   processQueueEvent,
   repairAttendanceSummary,
 } from "../../jobs/src/index";
+import { MemoryStorageAdapter } from "@campus/storage";
 import {
   applyAttendanceMigrations,
   applyCoreMigrations,
-  createMemoryR2,
   createSqliteD1,
 } from "./test-utils";
 
@@ -28,7 +28,7 @@ describe("Phase 3: Timetable, Attendance Scans, Offline Idempotency, Corrections
   let attSqlite: DatabaseSync;
   let coreDb: D1Database;
   let attDb: D1Database;
-  let r2: R2Bucket;
+  let storage: MemoryStorageAdapter;
   let env: Record<string, unknown>;
   let tokens: Record<string, string>;
   let passHash: string;
@@ -62,14 +62,14 @@ describe("Phase 3: Timetable, Attendance Scans, Offline Idempotency, Corrections
     applyAttendanceMigrations(attSqlite);
     coreDb = createSqliteD1(coreSqlite);
     attDb = createSqliteD1(attSqlite);
-    r2 = createMemoryR2();
+    storage = new MemoryStorageAdapter();
     env = {
       ENVIRONMENT: "test",
       APP_ORIGIN: "http://localhost:3000",
       MIN_APP_VERSION: "1.0.0",
       DB: coreDb,
       ATT_2026: attDb,
-      FILES: r2,
+      STORAGE: storage,
       TOTP_ENCRYPTION_KEY: TEST_KEY,
       PASS_SIGNING_KEY: TEST_KEY,
     };
@@ -402,7 +402,7 @@ describe("Phase 3: Timetable, Attendance Scans, Offline Idempotency, Corrections
     expect(lateScan.status).toBe(409);
 
     // 8. Summary recalculation via queue job
-    const jobsEnv = { DB: coreDb, ATT_2026: attDb, FILES: r2 };
+    const jobsEnv = { DB: coreDb, ATT_2026: attDb, STORAGE: storage };
     await processQueueEvent(jobsEnv, {
       id: uuidv7(),
       type: "attendance.submitted",

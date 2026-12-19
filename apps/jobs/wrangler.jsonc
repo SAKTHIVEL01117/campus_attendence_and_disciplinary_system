@@ -5,6 +5,11 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "vars": {
+    "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+    "B2_REGION": "us-east",
+    "B2_BUCKET_NAME": "campus-disciplinary-system"
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -17,9 +22,6 @@
       "database_id": "00000000-0000-0000-0000-000000000002"
     }
   ],
-  "r2_buckets": [
-    { "binding": "FILES", "bucket_name": "campus-files-local" }
-  ],
   "queues": {
     "consumers": [
       { "queue": "campus-events-local", "max_batch_size": 10, "max_retries": 3 }
@@ -31,20 +33,22 @@
   "env": {
     "staging": {
       "name": "campus-jobs-staging",
+      "vars": {
+        "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+        "B2_REGION": "us-east",
+        "B2_BUCKET_NAME": "campus-disciplinary-system-staging"
+      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "campus-core-staging",
-          "database_id": "REPLACE_WITH_STAGING_CORE_D1_ID"
+          "database_id": "76914a19-6aab-4909-b771-d91233e31460"
         },
         {
           "binding": "ATT_2026",
           "database_name": "campus-attendance-2026-27-staging",
-          "database_id": "REPLACE_WITH_STAGING_ATT_D1_ID"
+          "database_id": "0bd9b806-6e5e-48d7-afb9-43f364e7b2bb"
         }
-      ],
-      "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "campus-files-staging" }
       ],
       "queues": {
         "consumers": [
@@ -57,20 +61,22 @@
     },
     "production": {
       "name": "campus-jobs-production",
+      "vars": {
+        "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com",
+        "B2_REGION": "us-east",
+        "B2_BUCKET_NAME": "campus-disciplinary-system-prod"
+      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "campus-core",
-          "database_id": "REPLACE_WITH_PROD_CORE_D1_ID"
+          "database_id": "3436a293-4e8d-43a7-8172-3b778e6cea8c"
         },
         {
           "binding": "ATT_2026",
           "database_name": "campus-attendance-2026-27",
-          "database_id": "REPLACE_WITH_PROD_ATT_D1_ID"
+          "database_id": "eda39c6b-7c83-412f-9bc0-33e13dfcc022"
         }
-      ],
-      "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "campus-files" }
       ],
       "queues": {
         "consumers": [

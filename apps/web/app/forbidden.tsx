@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { Card } from "@/components/ui/card";
 
 export default function ForbiddenPage() {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="max-w-md w-full text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-bg text-danger">
-          <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-6 text-center space-y-4 shadow-card">
+        <div className="mx-auto w-10 h-10 rounded-full bg-danger-bg text-danger flex items-center justify-center">
+          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="text-xl font-semibold text-text-primary">Access denied</h1>
         <p className="text-sm text-text-secondary">
-          You do not have permission to view this page.
+          You do not have permission to open this page.
         </p>
         <Link
           href="/login"
@@ -19,7 +18,7 @@ export default function ForbiddenPage() {
         >
           Return to sign in
         </Link>
-      </Card>
-    </div>
+      </div>
+    </main>
   );
 }

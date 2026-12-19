@@ -10,7 +10,7 @@
     "generate": "drizzle-kit generate",
     "migrate:local": "wrangler d1 migrations apply campus-core-local --local --config ../../apps/api/wrangler.jsonc",
     "migrate:att:local": "wrangler d1 migrations apply campus-attendance-2026-27-local --local --config ../../apps/api/wrangler.jsonc",
-    "seed": "node --experimental-strip-types ../../apps/api/src/scripts/seed.ts",
+    "seed": "node ./scripts/run-seed.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },

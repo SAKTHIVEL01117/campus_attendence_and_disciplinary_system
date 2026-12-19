@@ -79,31 +79,3 @@ export function createSqliteD1(sqlite: DatabaseSync): D1Database {
     },
   } as unknown as D1Database;
 }
-
-export function createMemoryR2(): R2Bucket {
-  const store = new Map<string, Uint8Array>();
-  return {
-    put: async (key: string, value: ArrayBuffer | Uint8Array | string) => {
-      const bytes =
-        typeof value === "string"
-          ? new TextEncoder().encode(value)
-          : value instanceof Uint8Array
-            ? value
-            : new Uint8Array(value);
-      store.set(key, bytes);
-      return null;
-    },
-    get: async (key: string) => {
-      const bytes = store.get(key);
-      if (!bytes) return null;
-      return {
-        body: new ReadableStream({
-          start(controller) {
-            controller.enqueue(bytes);
-            controller.close();
-          },
-        }),
-      } as unknown as R2ObjectBody;
-    },
-  } as unknown as R2Bucket;
-}

@@ -79,6 +79,7 @@ describe("Phase 4: Summary-Backed Reports, CSV Export & Management Read-Only Sco
       { key: "management", role: "management", loginId: "MG01", campusId: null, deptId: null },
       { key: "campus_admin_a", role: "campus_admin", loginId: "CA01", campusId: campusA, deptId: null },
       { key: "hod_a", role: "hod", loginId: "HOD01", campusId: campusA, deptId: deptACse },
+      { key: "staff_a", role: "staff", loginId: "ST01", campusId: campusA, deptId: deptACse },
       { key: "security", role: "security", loginId: "SE01", campusId: campusA, deptId: null },
     ];
 
@@ -211,5 +212,18 @@ describe("Phase 4: Summary-Backed Reports, CSV Export & Management Read-Only Sco
       env as never
     );
     expect(secRep.status).toBe(403);
+
+    // Staff with no assigned timetable slots cannot read other students' attendance
+    const staffRep = await app.request(
+      "/api/v1/reports/attendance",
+      { headers: { authorization: `Bearer ${tokens.staff_a}` } },
+      env as never
+    );
+    expect(staffRep.status).toBe(200);
+    const staffRepJson = (await staffRep.json()) as {
+      data: { totalRows: number; campuses: unknown[] };
+    };
+    expect(staffRepJson.data.totalRows).toBe(0);
+    expect(staffRepJson.data.campuses.length).toBe(0);
   });
 });

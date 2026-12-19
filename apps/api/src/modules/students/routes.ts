@@ -17,7 +17,9 @@ import {
   uuidv7,
 } from "@campus/shared";
 import { hashPassword } from "../../lib/crypto";
+import { getStorageAdapter, StorageError } from "@campus/storage";
 import { AppError, decodeCursor, encodeCursor, ok, okList, parseJsonBody } from "../../lib/errors";
+import { parseValidatedImageUpload } from "../../lib/media";
 import { requireAuth } from "../../middleware/auth";
 import { requirePermission } from "../../middleware/permissions";
 import type { AppEnv } from "../../types";
@@ -484,10 +486,17 @@ studentsRoutes.get("/students/:id/photo", async (c) => {
     throw new AppError(404, "PHOTO_NOT_FOUND", "Student photo not uploaded.");
   }
 
-  const obj = await c.env.FILES.get(row.photoKey);
+  const storage = getStorageAdapter(c.env);
+  const obj = await storage.download(row.photoKey);
   if (!obj) {
     throw new AppError(404, "FILE_MISSING", "Photo not found in storage.");
   }
+  await writeAuditLog(db, {
+    actorId: user.id,
+    action: "students.photo_viewed",
+    entity: "students",
+    entityId: c.req.param("id"),
+  });
   const contentType = row.photoKey.endsWith(".png") ? "image/png" : "image/jpeg";
   return new Response(obj.body, {
     headers: {
@@ -496,3 +505,60 @@ studentsRoutes.get("/students/:id/photo", async (c) => {
     },
   });
 });
+
+studentsRoutes.post(
+  "/students/:id/photo",
+  requirePermission("manage_students_cards"),
+  async (c) => {
+    const actor = c.get("user");
+    const scope = c.get("scope");
+    const studentId = c.req.param("id");
+    const db = createCoreDb(c.env.DB);
+
+    const [row] = await db
+      .select({
+        id: students.id,
+        photoKey: students.photoKey,
+        campusId: departments.campusId,
+      })
+      .from(students)
+      .innerJoin(sections, eq(students.sectionId, sections.id))
+      .innerJoin(departments, eq(sections.departmentId, departments.id))
+      .where(eq(students.id, studentId))
+      .limit(1);
+
+    if (!row) throw new AppError(404, "NOT_FOUND", "Student not found.");
+    if (scope === "campus" && row.campusId !== actor.campusId) {
+      throw new AppError(403, "FORBIDDEN", "Cannot upload photo outside your campus.");
+    }
+
+    const formData = await c.req.formData();
+    const { bytes, mime, ext, sha256 } = await parseValidatedImageUpload(formData);
+    const photoKey = `students/${uuidv7()}.${ext}`;
+    const storage = getStorageAdapter(c.env);
+
+    try {
+      await storage.upload(photoKey, bytes, { contentType: mime, sha256 });
+    } catch (err) {
+      if (err instanceof StorageError) {
+        throw new AppError(502, err.code, err.message);
+      }
+      throw err;
+    }
+
+    if (row.photoKey) {
+      await storage.delete(row.photoKey).catch(() => {});
+    }
+
+    await db.update(students).set({ photoKey }).where(eq(students.id, studentId));
+
+    await writeAuditLog(db, {
+      actorId: actor.id,
+      action: "students.photo_uploaded",
+      entity: "students",
+      entityId: studentId,
+    });
+
+    return ok(c, { studentId, photoKey, sha256 }, 201);
+  }
+);

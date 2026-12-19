@@ -43,6 +43,7 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const [row] = await db
     .select({
       sessionTokenHash: sessions.tokenHash,
+      lastSeenAt: sessions.lastSeenAt,
       expiresAt: sessions.expiresAt,
       deviceId: sessions.deviceId,
       userId: users.id,
@@ -104,14 +105,17 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     );
   }
 
-  const nextExpiry = row.deviceId
-    ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-    : row.expiresAt;
+  const lastSeenMs = Date.parse(row.lastSeenAt);
+  if (!Number.isFinite(lastSeenMs) || Date.now() - lastSeenMs > 5 * 60 * 1000) {
+    const nextExpiry = row.deviceId
+      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      : row.expiresAt;
 
-  await db
-    .update(sessions)
-    .set({ lastSeenAt: now, expiresAt: nextExpiry })
-    .where(eq(sessions.tokenHash, tokenHash));
+    await db
+      .update(sessions)
+      .set({ lastSeenAt: now, expiresAt: nextExpiry })
+      .where(eq(sessions.tokenHash, tokenHash));
+  }
 
   const authUser: AuthUser = {
     id: row.userId,

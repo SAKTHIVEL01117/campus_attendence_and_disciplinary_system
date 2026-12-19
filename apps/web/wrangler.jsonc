@@ -1,14 +1,22 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "campus-web",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
   "services": [
     { "binding": "API", "service": "campus-api" }
   ],
   "env": {
     "staging": {
       "name": "campus-web-staging",
+      "vars": {
+        "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAG1X-QC3y7JHcrqm"
+      },
       "services": [
         { "binding": "API", "service": "campus-api-staging" }
       ]

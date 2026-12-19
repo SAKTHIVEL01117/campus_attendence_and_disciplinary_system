@@ -104,7 +104,7 @@ attendanceRoutes.get("/sessions/today", async (c) => {
 
   const { date, weekday } = getIstDateAndWeekday();
   const coreDb = createCoreDb(c.env.DB);
-  const attDb = createAttendanceDb(c.env.ATT_2026);
+  const attDb = createAttendanceDb(getAttendanceD1(c.env));
 
   const slots = await coreDb
     .select({
@@ -170,7 +170,7 @@ attendanceRoutes.get("/sessions/history", async (c) => {
   const { cursor, direction, limit } = queryParsed.data;
   const decoded = decodeCursor(cursor);
 
-  const attDb = createAttendanceDb(c.env.ATT_2026);
+  const attDb = createAttendanceDb(getAttendanceD1(c.env));
   const coreDb = createCoreDb(c.env.DB);
   const conditions = [];
   if (user.role === "staff") {
@@ -258,7 +258,7 @@ attendanceRoutes.post(
 
     const user = c.get("user");
     const coreDb = createCoreDb(c.env.DB);
-    const attDb = createAttendanceDb(c.env.ATT_2026);
+    const attDb = createAttendanceDb(getAttendanceD1(c.env));
 
     const [slot] = await coreDb
       .select()
@@ -319,7 +319,7 @@ attendanceRoutes.post(
 attendanceRoutes.get("/sessions/:id/roster", async (c) => {
   const user = c.get("user");
   const sessionId = c.req.param("id");
-  const attDb = createAttendanceDb(c.env.ATT_2026);
+  const attDb = createAttendanceDb(getAttendanceD1(c.env));
   const coreDb = createCoreDb(c.env.DB);
 
   const [session] = await attDb
@@ -574,10 +574,7 @@ attendanceRoutes.post(
       const clientMs = scan.scannedAt ? new Date(scan.scannedAt).getTime() : serverNowMs;
       const clockSkew =
         Boolean(scan.scannedAt) && Math.abs(serverNowMs - clientMs) > 5 * 60 * 1000;
-      const decisionMs =
-        scan.method !== "manual" && clockSkew && clientMs <= serverNowMs
-          ? clientMs
-          : serverNowMs;
+      const decisionMs = serverNowMs;
       const scannedAtIso = new Date(decisionMs).toISOString();
 
       let computedStatus = scan.status ?? "present";
@@ -703,18 +700,18 @@ attendanceRoutes.post(
     const stmts: D1PreparedStatement[] = roster
       .filter((s) => !markedSet.has(s.id))
       .map((s) =>
-        c.env.ATT_2026.prepare(
+        attD1.prepare(
           "INSERT OR IGNORE INTO attendance (session_id, student_id, status, method, scanned_at) VALUES (?1, ?2, 'absent', 'system', ?3)"
         ).bind(sessionId, s.id, now)
       );
 
     stmts.push(
-      c.env.ATT_2026.prepare(
+      attD1.prepare(
         "UPDATE class_sessions SET status = 'submitted', submitted_at = ?1 WHERE id = ?2 AND status = 'open'"
       ).bind(now, sessionId)
     );
 
-    const batchRes = await c.env.ATT_2026.batch(stmts);
+    const batchRes = await attD1.batch(stmts);
     if ((batchRes[batchRes.length - 1]?.meta?.changes ?? 0) === 0) {
       throw new AppError(409, "SESSION_SUBMITTED", "Session was already submitted.");
     }
@@ -766,7 +763,14 @@ attendanceRoutes.get("/attendance/corrections", async (c) => {
     throw new AppError(403, "FORBIDDEN", "Not allowed to view corrections.");
   }
 
-  const attDb = createAttendanceDb(c.env.ATT_2026);
+  const queryParsed = CursorQuerySchema.safeParse(c.req.query());
+  if (!queryParsed.success) {
+    throw new AppError(422, "VALIDATION_ERROR", "Invalid pagination query.");
+  }
+  const { cursor, direction, limit } = queryParsed.data;
+  const decoded = decodeCursor(cursor);
+
+  const attDb = createAttendanceDb(getAttendanceD1(c.env));
   const coreDb = createCoreDb(c.env.DB);
 
   let scopedSessionIds: string[] | null = null;
@@ -781,29 +785,52 @@ attendanceRoutes.get("/attendance/corrections", async (c) => {
           : eq(departments.campusId, user.campusId ?? "")
       );
     const secIds = scopedSections.map((s) => s.id);
-    if (secIds.length === 0) return ok(c, []);
+    if (secIds.length === 0) {
+      return okList(c, [], { nextCursor: null, prevCursor: null, limit });
+    }
     const sessRows = await attDb
       .select({ id: classSessions.id })
       .from(classSessions)
       .where(inArray(classSessions.sectionId, secIds));
     scopedSessionIds = sessRows.map((s) => s.id);
-    if (scopedSessionIds.length === 0) return ok(c, []);
+    if (scopedSessionIds.length === 0) {
+      return okList(c, [], { nextCursor: null, prevCursor: null, limit });
+    }
+  }
+
+  const conditions = [];
+  if (user.role === "staff") {
+    conditions.push(eq(attendanceCorrections.requestedBy, user.id));
+  } else if (scopedSessionIds) {
+    conditions.push(inArray(attendanceCorrections.sessionId, scopedSessionIds));
+  }
+  if (decoded) {
+    conditions.push(
+      direction === "next"
+        ? lt(attendanceCorrections.id, decoded.id)
+        : gt(attendanceCorrections.id, decoded.id)
+    );
   }
 
   const rows = await attDb
     .select()
     .from(attendanceCorrections)
-    .where(
-      user.role === "staff"
-        ? eq(attendanceCorrections.requestedBy, user.id)
-        : scopedSessionIds
-          ? inArray(attendanceCorrections.sessionId, scopedSessionIds)
-          : undefined
-    )
-    .orderBy(desc(attendanceCorrections.requestedAt))
-    .limit(50);
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(attendanceCorrections.id))
+    .limit(limit + 1);
 
-  return ok(c, rows);
+  const hasMore = rows.length > limit;
+  const items = rows.slice(0, limit);
+
+  return okList(c, items, {
+    nextCursor:
+      hasMore && items.length > 0
+        ? encodeCursor({ id: items[items.length - 1]!.id })
+        : null,
+    prevCursor:
+      decoded && items.length > 0 ? encodeCursor({ id: items[0]!.id }) : null,
+    limit,
+  });
 });
 
 attendanceRoutes.post(
@@ -877,7 +904,8 @@ attendanceRoutes.patch(
     const actor = c.get("user");
     const scope = c.get("scope");
     const correctionId = c.req.param("id");
-    const attDb = createAttendanceDb(c.env.ATT_2026);
+    const attD1 = getAttendanceD1(c.env);
+    const attDb = createAttendanceDb(attD1);
     const coreDb = createCoreDb(c.env.DB);
 
     const [corr] = await attDb
@@ -922,20 +950,20 @@ attendanceRoutes.patch(
 
     const now = nowUtcIso();
     const stmts: D1PreparedStatement[] = [
-      c.env.ATT_2026.prepare(
+      attD1.prepare(
         "UPDATE attendance_corrections SET decision = ?1, decided_by = ?2, decided_at = ?3 WHERE id = ?4 AND decision IS NULL"
       ).bind(parsed.data.decision, actor.id, now, correctionId),
     ];
 
     if (parsed.data.decision === "approved") {
       stmts.push(
-        c.env.ATT_2026.prepare(
+        attD1.prepare(
           "UPDATE attendance SET status = ?1, method = 'manual', note = ?2 WHERE session_id = ?3 AND student_id = ?4"
         ).bind(corr.requestedStatus, parsed.data.reason, corr.sessionId, corr.studentId)
       );
     }
 
-    const batchRes = await c.env.ATT_2026.batch(stmts);
+    const batchRes = await attD1.batch(stmts);
     if ((batchRes[0]?.meta?.changes ?? 0) === 0) {
       throw new AppError(409, "ALREADY_DECIDED", "Correction already decided.");
     }

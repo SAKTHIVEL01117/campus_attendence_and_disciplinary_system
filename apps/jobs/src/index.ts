@@ -16,11 +16,11 @@ import {
   userRoles,
 } from "@campus/db";
 import { isAttendedStatus, nowUtcIso, uuidv7 } from "@campus/shared";
+import { getStorageAdapter, type B2Env } from "@campus/storage";
 
-export interface JobsEnv {
+export interface JobsEnv extends B2Env {
   DB: D1Database;
   ATT_2026: D1Database;
-  FILES: R2Bucket;
 }
 
 export function getAttendanceD1(
@@ -216,8 +216,9 @@ export async function exportNightlyAuditLog(env: JobsEnv, sinceIso?: string) {
   const dateKey = new Date().toISOString().slice(0, 10);
   const key = `audit-exports/${dateKey}.ndjson`;
   const ndjson = rows.map((r) => JSON.stringify(r)).join("\n");
-  await env.FILES.put(key, ndjson, {
-    httpMetadata: { contentType: "application/x-ndjson" },
+  const storage = getStorageAdapter(env);
+  await storage.upload(key, ndjson, {
+    contentType: "application/x-ndjson",
   });
   return { key, count: rows.length };
 }

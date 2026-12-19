@@ -10,11 +10,12 @@
     "dry-run": "wrangler deploy --dry-run",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "create-super-admin": "echo \"Implemented in Phase 1\""
+    "create-super-admin": "node ./scripts/run-create-super-admin.mjs"
   },
   "dependencies": {
     "@campus/db": "workspace:*",
     "@campus/shared": "workspace:*",
+    "@campus/storage": "workspace:*",
     "drizzle-orm": "^0.41.0",
     "hono": "^4.7.6",
     "zod": "^3.24.2"

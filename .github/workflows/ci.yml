@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "chore/**"]
+  workflow_dispatch:
 
 jobs:
   js-checks:
@@ -22,8 +23,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter @campus/api dry-run
-      - run: pnpm --filter @campus/jobs dry-run
+      - run: pnpm --filter @campus/web build:worker
+      - run: test -f apps/web/.open-next/worker.js && test -d apps/web/.open-next/assets
+      - run: pnpm --filter @campus/web exec wrangler deploy --dry-run --env staging
+      - run: pnpm --filter @campus/api exec wrangler deploy --dry-run --env staging
+      - run: pnpm --filter @campus/jobs exec wrangler deploy --dry-run --env staging
 
   flutter-checks:
     name: Flutter Analyze & Test

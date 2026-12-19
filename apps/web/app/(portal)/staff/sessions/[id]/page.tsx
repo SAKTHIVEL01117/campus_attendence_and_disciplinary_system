@@ -57,6 +57,7 @@ export default function StaffScanSessionPage() {
     status: string;
   } | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const scanMutateRef = React.useRef<(p: { code?: string; studentId?: string; method: "barcode" | "temp_pass" | "manual"; note?: string }) => void>(() => {});
 
   const rosterQuery = useQuery({
     queryKey: ["session-roster", id],
@@ -117,6 +118,10 @@ export default function StaffScanSessionPage() {
   });
 
   React.useEffect(() => {
+    scanMutateRef.current = scanMutation.mutate;
+  }, [scanMutation.mutate]);
+
+  React.useEffect(() => {
     if (!cameraOpen || !videoRef.current) return;
     let active = true;
     const reader = new BrowserMultiFormatReader();
@@ -126,7 +131,7 @@ export default function StaffScanSessionPage() {
       .decodeFromVideoDevice(undefined, videoRef.current, (res) => {
         if (!active || !res) return;
         const text = res.getText();
-        scanMutation.mutate({
+        scanMutateRef.current({
           code: text,
           method: text.includes(".") ? "temp_pass" : "barcode",
         });
@@ -146,7 +151,7 @@ export default function StaffScanSessionPage() {
       active = false;
       controls?.stop();
     };
-  }, [cameraOpen, scanMutation]);
+  }, [cameraOpen]);
 
   const submitMutation = useMutation({
     mutationFn: (headcount: number) =>
