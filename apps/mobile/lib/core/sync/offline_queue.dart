@@ -60,6 +60,24 @@ class OfflineScanQueue {
             attempts: r.read<int>('attempts'),
             nextRetryAt: DateTime.parse(r.read<String>('next_retry_at')),
           )));
+
+    final cutoff = DateTime.now().toUtc().subtract(const Duration(hours: 24));
+    await db.customStatement(
+      'DELETE FROM cached_rosters WHERE cached_at <= ?',
+      [cutoff.toIso8601String()],
+    );
+    final rosterRows = await db
+        .customSelect('SELECT * FROM cached_rosters')
+        .get();
+    _rosters.clear();
+    _rosterCachedAt.clear();
+    for (final r in rosterRows) {
+      final sid = r.read<String>('session_id');
+      final decoded = (jsonDecode(r.read<String>('roster_json')) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      _rosters[sid] = decoded;
+      _rosterCachedAt[sid] = DateTime.parse(r.read<String>('cached_at'));
+    }
   }
 
   Future<void> cacheRoster(

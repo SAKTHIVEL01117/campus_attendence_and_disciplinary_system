@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_mobile/core/api/api_client.dart';
 import 'package:campus_mobile/core/auth/token_storage.dart';
 import 'package:campus_mobile/core/router/app_router.dart';
+import 'package:campus_mobile/core/sync/offline_db.dart';
 import 'package:campus_mobile/core/sync/offline_queue.dart';
 
 class _FakeTokenStorage extends TokenStorage {
@@ -99,5 +100,42 @@ void main() {
     final conflict = await queue.syncSession('sess-1', force: true);
     expect(conflict.submittedConflict, true);
     expect(conflict.remainingCount, 1);
+  });
+
+  test('OfflineDatabase persists scans across queue instances and clears on sync', () async {
+    final db = OfflineDatabase.inMemory();
+    try {
+      final client = ApiClient(_FakeTokenStorage());
+      final adapter = _FakeAdapter();
+      client.dio.httpClientAdapter = adapter;
+
+      final writerQueue = OfflineScanQueue(client, db: db);
+      await writerQueue.enqueue(
+        PendingScan(
+          clientScanId: 'scan-db-1',
+          sessionId: 'sess-db',
+          payload: {'clientScanId': 'scan-db-1', 'barcode': 'BC-DB', 'method': 'barcode'},
+        ),
+      );
+      await writerQueue.cacheRoster('sess-db', [
+        {'id': 'stu-1', 'name': 'Test Student'},
+      ]);
+
+      final readerQueue = OfflineScanQueue(client, db: db);
+      await readerQueue.hydrateFromDb();
+      expect(readerQueue.unsyncedCount, 1);
+      expect(readerQueue.getCachedRoster('sess-db')?.length, 1);
+
+      final synced = await readerQueue.syncSession('sess-db', force: true);
+      expect(synced.syncedCount, 1);
+      expect(readerQueue.unsyncedCount, 0);
+
+      final verifyEmpty = OfflineScanQueue(client, db: db);
+      await verifyEmpty.hydrateFromDb();
+      expect(verifyEmpty.unsyncedCount, 0);
+      expect(verifyEmpty.getCachedRoster('sess-db'), isNull);
+    } finally {
+      await db.close();
+    }
   });
 }

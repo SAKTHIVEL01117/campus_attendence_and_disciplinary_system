@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@campus/shared": "workspace:*",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.21.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.4",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.0.0",
