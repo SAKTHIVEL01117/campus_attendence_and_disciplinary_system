@@ -36,6 +36,18 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('isAppVersionSupported enforces MIN_APP_VERSION and strips build metadata', () async {
+    expect(isAppVersionSupported('1.0.0', '1.0.0'), true);
+    expect(isAppVersionSupported('1.0.9+12', '1.0.5'), true);
+    expect(isAppVersionSupported('1.2.0', '1.1.5'), true);
+    expect(isAppVersionSupported('0.9.9+1', '1.0.0'), false);
+    expect(isAppVersionSupported('1.0.1', '1.1.0'), false);
+
+    final offlineClient = ApiClient(_FakeTokenStorage());
+    offlineClient.dio.httpClientAdapter = _FakeAdapter()..statusToReturn = 503;
+    expect(await offlineClient.checkMinAppVersion('0.9.0'), true);
+  });
+
   test('role guards allow only authorized routes', () {
     expect(defaultRouteForRole('student'), '/student/card');
     expect(defaultRouteForRole('security'), '/gate');
